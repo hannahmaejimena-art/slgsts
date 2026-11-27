@@ -1,0 +1,222 @@
+---
+title: "R Lab: The apply Family at Glance"
+subtitle: "apply(), lapply(), sapply(), mapply(), and tapply()"
+author: "Hannah Mae T. Jimena"
+date: "2026-11-26"
+output: 
+      pdf_document:
+      html_document:
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Part A — Predict the Output
+
+**Question #1**
+
+a.  what is the output of each line? Explain briefly with your own words.
+
+```{r}
+m <- matrix(1:6, nrow = 2)
+
+# a
+apply(m, 1, sum)
+
+# b
+apply(m, 2, sum)
+
+# c
+class(lapply(1:3, function(i) i^2))
+
+# d
+sapply(1:3, function(i) i^2)
+
+# e
+sapply(c('a', 'bb', 'ccc'), nchar)
+
+# f
+mapply(function(x, y) x * y, 1:3, 4:6)
+
+# g
+tapply(c(10, 20, 30, 40),
+       c('u', 'v', 'u', 'v'), sum)
+```
+
+**Answer:**
+
+**a)** [1] 9 12
+
+- The apply() function adds the numbers in each row. The first row is 1 + 3 + 5 = 9, while the second row is 2 + 4 + 6 = 12.
+
+**b)**  [1] 3 7 11
+
+- The function adds the numbers in each column. The column totals are 3, 7, and 11.
+
+**c)**  [1] "list"
+
+- The lapply() function always returns a list, even when the results are simple numbers.
+
+**d)**  [1] 1 4 9
+
+- The sapply() function squares each number from 1 to 3 and simplifies the result into a vector.
+
+**e)**  a bb ccc 1 2 3
+
+- The nchar() function counts the number of characters in each word. The results are 1, 2, and 3.
+
+**f)**  [1] 4 10 18
+
+- The mapply() function multiplies the matching elements of both vectors: 1 × 4, 2 × 5, and 3 × 6.
+
+**g)**  u v 40 60
+
+- The tapply() function groups the numbers according to their labels. It adds the values under group u and group v separately.
+
+
+**Question #2:**
+
+b. Use this data for b.1 and b.2
+```{r}
+scores <- matrix(c(70, 85, 90,
+                   60, 75, 80,
+                   88, 92, 79),
+                 nrow = 3, byrow = TRUE,
+                 dimnames = list(c('Ana', 'Ben', 'Cara'), c('Math', 'Sci', 'Eng')))
+ 
+temps <- list(Mon = c(30, 32, 31), Tue = c(29, 33), Wed = c(31, 34, 35, 30))
+```
+
+**b.1** Find (a) each student’s average, (b) each subject’s highest score, and (c) the name of the best subject for each student. Use apply function.
+```{r}
+scores <- matrix(c(70, 85, 90,
+                   60, 75, 80,
+                   88, 92, 79),
+                 nrow = 3, byrow = TRUE,
+                 dimnames = list(c('Ana', 'Ben', 'Cara'),
+                                 c('Math', 'Sci', 'Eng')))
+
+# a. Each student's average
+apply(scores, 1, mean)
+
+# b. Each subject's highest score
+apply(scores, 2, max)
+
+# c. Best subject for each student
+colnames(scores)[apply(scores, 1, which.max)]
+```
+
+**b.2** For temps, compute the mean, the number of readings, and the range for each day. Use lapply() for one, sapply() for another, and vapply() for a third, and explain why the range result is a matrix.
+```{r}
+temps <- list(
+  Mon = c(30, 32, 31),
+  Tue = c(29, 33),
+  Wed = c(31, 34, 35, 30)
+)
+
+# Mean using lapply()
+lapply(temps, mean)
+
+# Number of readings using sapply()
+sapply(temps, length)
+
+# Range using vapply()
+vapply(temps, range, numeric(2))
+```
+
+**Explanation:** 
+
+The result is a matrix because the range() function returns exactly two values for every day: the minimum and maximum temperatures.
+
+Since each day has two results, R arranges them into rows and columns. The columns represent the days, while the rows represent the minimum and maximum temperatures.
+
+**Question #3:**
+
+**a).** Two loans have principals 1000 and 2000, rates 5% and 4%, and terms 2 and 3 years. Compute the final amount p * (1 + r)^n for each with mapply(). Then rewrite it so that the rate is a fixed 4.5% using MoreArgs.
+```{r}
+# Given values
+p <- c(1000, 2000)
+r <- c(0.05, 0.04)
+n <- c(2, 3)
+
+# Using mapply()
+mapply(function(p, r, n) {
+  p * (1 + r)^n
+}, p, r, n)
+
+# Using MoreArgs with a fixed rate of 4.5%
+mapply(function(p, n, r) {
+  p * (1 + r)^n
+}, p, n, MoreArgs = list(r = 0.045))
+```
+
+**Question #4:**
+
+**a).** Use iris dataset. (a) Mean Sepal.Length of iris for each species. (b) The number of cars in mtcars for every combination of cyl and am. (c) Mean mpg per cyl, ignoring missing values (add na.rm = TRUE)
+```{r}
+# a. Mean Sepal.Length for each species
+tapply(iris$Sepal.Length, iris$Species, mean)
+
+# b. Number of cars for every combination of cyl and am
+table(mtcars$cyl, mtcars$am)
+
+# c. Mean mpg per cyl, ignoring missing values
+tapply(mtcars$mpg, mtcars$cyl, mean, na.rm = TRUE)
+```
+
+## Part A — Debugging
+
+**Question #5:**
+
+Each snippet has a mistake. Find it, explain it in one sentence and fix it.
+
+**a)**
+```{r}
+# Original code:
+# sapply(list(a = 1:3, b = 4:6), mean())
+
+# Corrected Code:
+sapply(list(a = 1:3, b = 4:6), mean)
+```
+
+**Explanation:**
+The mistake is using mean() instead of mean because sapply() needs the function name without calling it.
+
+**b)** expected one mean per column of a 3 x 2 matrix, got three numbers apply(matrix(1:6, nrow = 3), 1, mean)
+```{r}
+# Original Code:
+# apply(matrix(1:6, nrow = 3), 1, mean)
+
+# Corrected Code:
+apply(matrix(1:6, nrow = 3), 2, mean)
+```
+
+**Explanation:**
+The mistake is using 1, which calculates the mean of each row, instead of 2, which calculates the mean of each column.
+
+**c)** wanted the class of each column
+```{r}
+# Original Code:
+# df <- data.frame(n = c(1, 2), s = c('a', 'b'))
+# apply(df, 2, class)
+
+
+# Corrected Code:
+df <- data.frame(n = c(1, 2), s = c('a', 'b'))
+
+lapply(df, class)
+```
+
+**Explanation:**
+ The mistake is using apply() because it converts the data frame into a matrix, which can change the original column data types; lapply() preserves each column's class.
+
+**Question #6:**
+
+**a)** Explain in your own words the difference between lapply() and sapply(). When would you choose vapply() instead?
+
+- The lapply() function applies a function to each element of a list and always returns the result as a list. The sapply() function does the same thing but tries to simplify the results into a vector or matrix. Meanwhile, vapply() is similar to sapply(), but it allows us to specify the expected output type and size. I would choose vapply() when I want to make sure the results have the correct format.
+
+**b)** A colleague computes group means with lapply(split(x, g), mean). Which function gives the same result in one call, and what does it return?
+
+- The tapply() function gives the same result in one call. It calculates the mean of each group separately and returns a named vector containing the mean values for each group.
